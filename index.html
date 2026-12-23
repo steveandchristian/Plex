@@ -74,6 +74,8 @@
   .row .meta .coll{color:var(--want)}
   .row .badge{font-family:Arial,Helvetica,sans-serif;font-size:.72rem;letter-spacing:.04em;
     text-transform:uppercase;padding:4px 9px;border-radius:5px;flex:none;font-weight:700}
+  .row .fmt{display:inline-block;vertical-align:middle;margin-left:6px;font-size:.72rem;font-weight:700;
+    letter-spacing:.04em;padding:3px 8px;border-radius:5px;background:rgba(90,169,230,.16);color:#7cc0f5}
   .badge.Have{background:var(--have-bg);color:var(--have)}
   .badge.Want{background:var(--want-bg);color:var(--want)}
   .row .edit{background:none;border:none;color:var(--faint);cursor:pointer;font-size:1.25rem;
@@ -160,7 +162,7 @@
     <button class="modetoggle" id="modeToggle">✎ Editing — tap to lock</button>
   </div>
   <div class="searchwrap">
-    <input id="q" type="search" placeholder="Search a title…" autocomplete="off" autocapitalize="off">
+    <input id="q" type="search" placeholder="Search title, year or notes…" autocomplete="off" autocapitalize="off">
     <button class="clearbtn" id="clear" style="display: none;">×</button>
   </div>
   <div class="filters">
@@ -245,7 +247,7 @@ function render(){
   let list=movies.filter(m=>{
     if(filter!=='all' && m.status!==filter) return false;
     if(!term) return true;
-    return norm(m.title).includes(term) || norm(m.collection).includes(term) || (m.year||'').includes(term);
+    return norm(m.title).includes(term) || norm(m.collection).includes(term) || norm(m.notes).includes(term) || (m.year||'').includes(term);
   });
   list.sort((a,b)=>{const x=sortTitle(a.title),y=sortTitle(b.title);return x<y?-1:x>y?1:(a.year||'').localeCompare(b.year||'');});
 
@@ -258,11 +260,13 @@ function render(){
   for(const m of list){
     const L=sortTitle(m.title).charAt(0).toUpperCase()||'#';
     if(L!==lastL && !term){html+=`<div class="group-label">${L}</div>`;lastL=L;}
-    const meta=[m.collection?`<span class="coll">${esc(m.collection)}</span>`:'',m.notes?esc(m.notes):''].filter(Boolean).join(' &middot; ');
+    const isMkv=/\bmkv\b/i.test(m.notes||'');
+    const note=isMkv?m.notes.replace(/[;,\s]*\bmkv(\s+format)?\b/i,'').replace(/^[;,\s]+/,''):m.notes;  // the tag already says MKV
+    const meta=[m.collection?`<span class="coll">${esc(m.collection)}</span>`:'',note?esc(note):''].filter(Boolean).join(' &middot; ');
     html+=`<div class="row" onclick="openEdit(${m.id})">
       <span class="dot ${m.status}"></span>
       <div class="main">
-        <div class="title">${esc(m.title)} ${m.year?`<span class="year">${esc(m.year)}</span>`:''}</div>
+        <div class="title">${esc(m.title)} ${m.year?`<span class="year">${esc(m.year)}</span>`:''}${isMkv?' <span class="fmt">MKV</span>':''}</div>
         ${meta?`<div class="meta">${meta}</div>`:''}
       </div>
       <span class="badge ${m.status}">${m.status}</span>
